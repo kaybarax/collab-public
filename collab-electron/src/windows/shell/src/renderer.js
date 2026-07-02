@@ -399,11 +399,23 @@ async function init() {
 		onVisibilityChanged(visible) {
 			panelViewer.classList.toggle("agent-open", visible);
 			if (visible) {
+				const wasNull = !agentWebview;
 				if (useAgentGui) ensureAgentChat();
 				else ensureAgentTerminal();
 				if (agentWebview) {
-					agentWebview.webview.focus();
-					noteSurfaceFocus("agent");
+					if (wasNull) {
+						// Defer focus to dom-ready — freshly created webview
+						// is not yet ready to receive focus.
+						agentWebview.webview.addEventListener("dom-ready", () => {
+							if (agentPanel.isVisible()) {
+								agentWebview.webview.focus();
+								noteSurfaceFocus("agent");
+							}
+						}, { once: true });
+					} else {
+						agentWebview.webview.focus();
+						noteSurfaceFocus("agent");
+					}
 				}
 			} else {
 				canvasEl.focus();

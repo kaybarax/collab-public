@@ -53,6 +53,7 @@ export function bringToFront(tile) {
 export function removeTile(id) {
 	const idx = tiles.findIndex((t) => t.id === id);
 	if (idx !== -1) tiles.splice(idx, 1);
+	selectedTileIds.delete(id);
 }
 
 export function addTile(tile) {

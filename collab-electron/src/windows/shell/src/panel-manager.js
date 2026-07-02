@@ -201,6 +201,7 @@ export function createPanel(side, config) {
 			onModeChanged(mode);
 		},
 		setMode(m) {
+			if (m !== "closed") lastOpenMode = m;
 			mode = m;
 			savePref(prefKey, m);
 			applyVisibility();
