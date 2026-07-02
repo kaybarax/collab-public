@@ -190,6 +190,10 @@ export function createPanel(side, config) {
 		getMode() { return mode; },
 		isVisible() { return mode !== "closed"; },
 		toggle() {
+			// No-op guard: avoid unnecessary pref saves when already closed with no open mode
+			if (mode === "closed" && (!lastOpenMode || lastOpenMode === "closed")) {
+				return;
+			}
 			if (mode === "closed") {
 				mode = lastOpenMode || validModes[1] || "closed";
 			} else {
@@ -201,12 +205,15 @@ export function createPanel(side, config) {
 			onModeChanged(mode);
 		},
 		setMode(m) {
+			if (mode === m) return;
 			mode = m;
 			savePref(prefKey, m);
 			applyVisibility();
 			onModeChanged(mode);
 		},
 		setVisible(v) {
+			const currentlyVisible = mode !== "closed";
+			if (v === currentlyVisible) return;
 			if (v) {
 				mode = lastOpenMode || validModes[1] || "closed";
 			} else {
@@ -235,6 +242,10 @@ export function createPanel(side, config) {
 			onModeChanged(mode);
 		},
 		toggleToMode(target) {
+			// No-op guard: if already in the target mode, don't toggle to closed
+			if (mode === target && target !== "closed") {
+				return;
+			}
 			if (mode === target) {
 				lastOpenMode = mode;
 				mode = "closed";

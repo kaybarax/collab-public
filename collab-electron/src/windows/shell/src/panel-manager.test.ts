@@ -71,12 +71,13 @@ describe("createPanel", () => {
       label: "Navigator",
       defaultWidth: 280,
       direction: 1,
+      prefKey: "sidebar-mode",
     });
     mgr.initPrefs(null, null);
     mgr.toggle();
     expect(mgr.isVisible()).toBe(false);
     expect(window.shellApi.setPref).toHaveBeenCalledWith(
-      "panel-visible-nav", false,
+      "sidebar-mode", "closed",
     );
   });
 

@@ -273,8 +273,14 @@ async function init() {
 
 		wv.addEventListener("dom-ready", () => {
 			if (agentPanel.isVisible()) {
-				wv.focus();
-				noteSurfaceFocus("agent");
+				// Defensive re-check on next frame to prevent focus theft
+				// if the panel visibility changed between creation and dom-ready.
+				requestAnimationFrame(() => {
+					if (agentPanel.isVisible()) {
+						wv.focus();
+						noteSurfaceFocus("agent");
+					}
+				});
 			}
 		});
 
@@ -331,8 +337,13 @@ async function init() {
 			}
 			pendingMessages.length = 0;
 			if (agentPanel.isVisible()) {
-				wv.focus();
-				noteSurfaceFocus("agent");
+				// Defensive re-check on next frame to prevent focus theft
+				requestAnimationFrame(() => {
+					if (agentPanel.isVisible()) {
+						wv.focus();
+						noteSurfaceFocus("agent");
+					}
+				});
 			}
 		});
 

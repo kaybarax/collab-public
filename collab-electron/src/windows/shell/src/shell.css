@@ -202,6 +202,8 @@ body.platform-win {
 	flex-direction: column;
 	overflow: hidden;
 	min-height: 0;
+	min-width: calc(var(--panel-agent-min) * 1px);
+	max-width: calc(var(--panel-agent-max) * 1px);
 	border-left: 1px solid var(--border);
 	background: rgba(var(--bg-rgb), calc(1 - (1 - var(--canvas-opacity)) / 2));
 }
