@@ -240,6 +240,10 @@ export function createEdgeIndicators({
 
 		const vw = canvasEl.clientWidth;
 		const vh = canvasEl.clientHeight;
+
+		// Guard against zero-size viewport (layout not ready yet)
+		if (vw <= 0 || vh <= 0) return;
+
 		const vcx = vw / 2;
 		const vcy = vh / 2;
 

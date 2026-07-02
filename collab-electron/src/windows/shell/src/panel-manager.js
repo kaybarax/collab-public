@@ -46,7 +46,9 @@ export function createPanel(side, config) {
 
 	function savePref(key, value) {
 		prefCache[key] = value;
-		window.shellApi.setPref(key, value);
+		if (typeof window?.shellApi?.setPref === 'function') {
+			window.shellApi.setPref(key, value);
+		}
 	}
 
 	function loadPref(key) {
@@ -182,6 +184,9 @@ export function createPanel(side, config) {
 		} else {
 			mode = defaultMode;
 		}
+		if (mode !== "closed") {
+			lastOpenMode = mode;
+		}
 		applyVisibility();
 	}
 
@@ -201,6 +206,9 @@ export function createPanel(side, config) {
 			onModeChanged(mode);
 		},
 		setMode(m) {
+			if (m !== "closed") {
+				lastOpenMode = m;
+			}
 			mode = m;
 			savePref(prefKey, m);
 			applyVisibility();

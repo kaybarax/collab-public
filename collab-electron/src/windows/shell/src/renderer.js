@@ -228,7 +228,19 @@ async function init() {
 				});
 			} else {
 				singletonViewer.send("nav-visibility", false);
-				canvasEl.focus();
+				// Focus the most relevant surface instead of always canvas
+				const focusedId = tileManager.getFocusedTileId();
+				if (focusedId) {
+					const dom = tileManager.getTileDOMs().get(focusedId);
+					if (dom?.webview) {
+						dom.webview.focus();
+						noteSurfaceFocus("canvas-tile");
+					} else {
+						canvasEl.focus();
+					}
+				} else {
+					focusSurface();
+				}
 			}
 		},
 		onModeChanged(mode) {
@@ -406,7 +418,19 @@ async function init() {
 					noteSurfaceFocus("agent");
 				}
 			} else {
-				canvasEl.focus();
+				// Focus the most relevant surface instead of always canvas
+				const focusedId = tileManager.getFocusedTileId();
+				if (focusedId) {
+					const dom = tileManager.getTileDOMs().get(focusedId);
+					if (dom?.webview) {
+						dom.webview.focus();
+						noteSurfaceFocus("canvas-tile");
+					} else {
+						canvasEl.focus();
+					}
+				} else {
+					focusSurface();
+				}
 			}
 		},
 	});
@@ -704,27 +728,28 @@ async function init() {
 		return singletonViewer.webview.style.display !== "none";
 	}
 
-	function resolveSurface(surface = lastNonModalSurface) {
-		if (surface === "canvas-tile" && tileManager.getFocusedTileId()) {
+	function resolveSurface(desired = lastNonModalSurface) {
+		if (desired === "canvas-tile" && tileManager.getFocusedTileId()) {
 			const dom = tileManager.getTileDOMs()
 				.get(tileManager.getFocusedTileId());
 			if (dom && dom.webview) return "canvas-tile";
 		}
-		if (surface === "viewer" && !isViewerVisible()) {
-			surface = null;
+		if (desired === "viewer" && !isViewerVisible()) {
+			desired = null;
 		}
 		if (
-			surface === "nav" &&
+			desired === "nav" &&
 			!panelManager.isVisible()
 		) {
-			surface = null;
+			desired = null;
 		}
-		if (surface === "agent" && !agentPanel.isVisible()) {
-			surface = null;
+		if (desired === "agent" && !agentPanel.isVisible()) {
+			desired = null;
 		}
-		if (surface === "agent") return "agent";
-		if (surface === "viewer") return "viewer";
-		if (surface === "nav") return "nav";
+		if (desired === "agent") return "agent";
+		if (desired === "viewer") return "viewer";
+		if (desired === "nav") return "nav";
+		// Fallback chain when the desired surface is unavailable
 		if (panelManager.isVisible()) return "nav";
 		if (isViewerVisible()) return "viewer";
 		return "canvas";
@@ -767,6 +792,17 @@ async function init() {
 				singletonViewer.webview.focus();
 				noteSurfaceFocus("viewer");
 				return;
+			}
+			if (resolved === "canvas-tile") {
+				const focusedId = tileManager.getFocusedTileId();
+				if (focusedId) {
+					const dom = tileManager.getTileDOMs().get(focusedId);
+					if (dom?.webview) {
+						dom.webview.focus();
+						noteSurfaceFocus("canvas-tile");
+						return;
+					}
+				}
 			}
 			canvasEl.focus();
 			noteSurfaceFocus("canvas");

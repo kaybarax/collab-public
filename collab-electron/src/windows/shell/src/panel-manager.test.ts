@@ -112,4 +112,60 @@ describe("createPanel", () => {
     mgr.initPrefs(null, null);
     expect(mgr.isVisible()).toBe(true);
   });
+
+  it("setMode tracks lastOpenMode", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    // Start in "files" mode
+    mgr.initPrefs(null, "files");
+    expect(mgr.isVisible()).toBe(true);
+    // Switch to a different open mode
+    mgr.setMode("tiles");
+    mgr.toggle(); // should close
+    expect(mgr.isVisible()).toBe(false);
+    // Toggle back — should restore last setMode target "tiles"
+    mgr.toggle();
+    expect(mgr.isVisible()).toBe(true);
+    expect(mgr.getMode()).toBe("tiles");
+  });
+
+  it('setMode("closed") preserves lastOpenMode for toggle restore', async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    mgr.initPrefs(null, "files");
+    // setMode to closed directly (not via toggle)
+    mgr.setMode("closed");
+    expect(mgr.isVisible()).toBe(false);
+    // toggle should restore "files" (the last open mode)
+    mgr.toggle();
+    expect(mgr.isVisible()).toBe(true);
+    expect(mgr.getMode()).toBe("files");
+  });
+
+  it("initPrefs with closed mode still allows toggle to default open mode", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+      validModes: ["closed", "files", "tiles"],
+    });
+    mgr.initPrefs(null, "closed");
+    expect(mgr.isVisible()).toBe(false);
+    // Toggle should open to validModes[1] = "files"
+    mgr.toggle();
+    expect(mgr.isVisible()).toBe(true);
+    expect(mgr.getMode()).toBe("files");
+  });
 });
