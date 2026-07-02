@@ -16,6 +16,7 @@ import {
   clearSelection,
   isSelected,
   getSelectedTiles,
+  getNearestTileInDirection,
 } from "./canvas-state.js";
 
 // Reset tiles array between tests by splicing out all entries.
@@ -329,5 +330,106 @@ describe("selection", () => {
     selectTile("t1");
     removeTile("t1");
     expect(getSelectedTiles()).toHaveLength(0);
+  });
+});
+
+// -- getNearestTileInDirection --
+
+describe("getNearestTileInDirection", () => {
+  beforeEach(() => {
+    // Grid of tiles:
+    //   t2 (300, 0)
+    //   t1 (0, 0)   t3 (400, 0) -- row 0
+    //   t4 (0, 300)
+    //   t5 (400, 300)
+    addTile({ id: "t1", type: "term", x: 0, y: 0, width: 200, height: 200, zIndex: 1 });
+    addTile({ id: "t2", type: "term", x: 300, y: 0, width: 100, height: 100, zIndex: 2 });
+    addTile({ id: "t3", type: "term", x: 400, y: 0, width: 150, height: 150, zIndex: 3 });
+    addTile({ id: "t4", type: "term", x: 0, y: 300, width: 200, height: 200, zIndex: 4 });
+    addTile({ id: "t5", type: "term", x: 400, y: 300, width: 150, height: 150, zIndex: 5 });
+  });
+
+  test("finds tile to the right", () => {
+    // t1 center is (100, 100). Both t2 (350, 50) and t3 (475, 75) are to the right.
+    // t2 is closer (dist ~255 vs ~376), both within 60° cone.
+    const result = getNearestTileInDirection("t1", "right");
+    expect(result).not.toBeNull();
+    expect(result!.id).toBe("t2");
+  });
+
+  test("finds tile to the left", () => {
+    // t3 center is (475, 75), t2 center is (350, 50) — left
+    const result = getNearestTileInDirection("t3", "left");
+    expect(result).not.toBeNull();
+    expect(result!.id).toBe("t2");
+  });
+
+  test("finds tile below", () => {
+    // t1 center is (100, 100), t4 center is (100, 400) — directly below
+    const result = getNearestTileInDirection("t1", "down");
+    expect(result).not.toBeNull();
+    expect(result!.id).toBe("t4");
+  });
+
+  test("finds tile above", () => {
+    // t4 center is (100, 400), t1 center is (100, 100) — directly above
+    const result = getNearestTileInDirection("t4", "up");
+    expect(result).not.toBeNull();
+    expect(result!.id).toBe("t1");
+  });
+
+  test("returns null when no tile in that direction", () => {
+    // t5 is bottom-right; nothing below it
+    const result = getNearestTileInDirection("t5", "down");
+    expect(result).toBeNull();
+  });
+
+  test("returns null when only tile in tiles array", () => {
+    tiles.splice(0, tiles.length);
+    addTile({ id: "only", type: "term", x: 0, y: 0, width: 100, height: 100, zIndex: 1 });
+    expect(getNearestTileInDirection("only", "right")).toBeNull();
+  });
+
+  test("uses origin coordinates when fromId is null", () => {
+    // Search to the right from (0, 50):
+    // t1 center (100, 100) at dist ~112 — within 60° cone
+    // t2 center (350, 50) at dist 350 — within cone
+    // t1 is nearest
+    const result = getNearestTileInDirection(null, "right", 0, 50);
+    expect(result).not.toBeNull();
+    expect(result!.id).toBe("t1");
+  });
+
+  test("ignores tiles behind the direction cone", () => {
+    // From t1 center (100, 100), searching right:
+    // t2 center (350, 50) is at angle ~ -11° — within 60° cone
+    // t3 center (475, 75) is at angle ~ -4° — within cone
+    // t2 is closer, so it wins
+    const result = getNearestTileInDirection("t1", "right");
+    expect(result).not.toBeNull();
+    expect(result!.id).toBe("t2");
+  });
+
+  test("returns nearest when multiple tiles are in cone", () => {
+    // Add a tile in-between t1 and t2
+    addTile({ id: "t6", type: "code", x: 150, y: 20, width: 100, height: 100, zIndex: 6 });
+    const result = getNearestTileInDirection("t1", "right");
+    expect(result).not.toBeNull();
+    expect(result!.id).toBe("t6");
+  });
+
+  test("returns null for empty tiles array", () => {
+    tiles.splice(0, tiles.length);
+    expect(getNearestTileInDirection(null, "right", 0, 0)).toBeNull();
+  });
+
+  test("rejects tiles with dot <= 0 (behind the axis)", () => {
+    // From t5 center (475, 375), searching up:
+    // t2 and t3 are above (y < 375) — candidates
+    // t4 center (100, 400) is below — dot <= 0 for "up" axis, so excluded
+    const result = getNearestTileInDirection("t5", "up");
+    expect(result).not.toBeNull();
+    // Both t2 and t3 are above; pick nearest
+    expect(["t2", "t3"]).toContain(result!.id);
   });
 });

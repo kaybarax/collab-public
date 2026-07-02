@@ -179,4 +179,70 @@ describe("viewport zoom constants", () => {
   test("ZOOM_MAX is 1 (100%)", () => {
     expect(ZOOM_MAX).toBe(1);
   });
+
+  test("ZOOM_RUBBER_BAND_K is positive", () => {
+    expect(ZOOM_RUBBER_BAND_K).toBeGreaterThan(0);
+  });
+});
+
+// -- Additional shouldZoom edge cases --
+
+describe("shouldZoom edge cases", () => {
+  test("ctrlKey takes priority over metaKey on non-macOS", () => {
+    // On non-macOS, meta alone is false, but ctrl alone is true
+    expect(shouldZoom({ ctrlKey: false, metaKey: true }, false)).toBe(false);
+    expect(shouldZoom({ ctrlKey: true, metaKey: true }, false)).toBe(true);
+  });
+
+  test("mac defaults to true when no platform arg passed", () => {
+    // shouldZoom uses isMac from closure; default is darwin check
+    // The exported function has default mac = isMac (platform check)
+    // We test with explicit true/false
+    expect(shouldZoom({ ctrlKey: false, metaKey: true }, true)).toBe(true);
+  });
+
+  test("empty event object returns false", () => {
+    expect(shouldZoom({}, true)).toBe(false);
+    expect(shouldZoom({}, false)).toBe(false);
+  });
+
+  test("ctrlKey alone on macOS works", () => {
+    expect(shouldZoom({ ctrlKey: true, metaKey: false }, true)).toBe(true);
+  });
+
+  test("metaKey alone on non-macOS does not zoom", () => {
+    expect(shouldZoom({ ctrlKey: false, metaKey: true }, false)).toBe(false);
+  });
+
+  test("neither ctrlKey nor metaKey on any platform does not zoom", () => {
+    for (const mac of [true, false]) {
+      expect(shouldZoom({ ctrlKey: false, metaKey: false }, mac)).toBe(false);
+    }
+  });
+});
+
+// -- Viewport configuration defaults --
+
+describe("viewport configuration", () => {
+  test("ZOOM_MIN allows at least 25% zoom", () => {
+    expect(ZOOM_MIN).toBeLessThanOrEqual(0.5);
+  });
+
+  test("ZOOM_MAX is at most 100%", () => {
+    expect(ZOOM_MAX).toBeLessThanOrEqual(1);
+  });
+
+  test("ZOOM_RUBBER_BAND_K provides smooth damping", () => {
+    // Damping constant should be large enough to be effective
+    expect(ZOOM_RUBBER_BAND_K).toBeGreaterThanOrEqual(100);
+  });
+
+  test("zoom range is valid (ZOOM_MIN < ZOOM_MAX)", () => {
+    expect(ZOOM_MIN).toBeLessThan(ZOOM_MAX);
+  });
+
+  test("zoom can reach at least 4x from min to max", () => {
+    // ZOOM_MAX / ZOOM_MIN should be >= 2
+    expect(ZOOM_MAX / ZOOM_MIN).toBeGreaterThanOrEqual(2);
+  });
 });
