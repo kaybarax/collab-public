@@ -186,6 +186,16 @@ interface ShortcutEntry {
   action: string;
 }
 
+// VERIFICATION: All sidebar/file/agent shortcut actions must be consistently
+// exposed in TOGGLE_SHORTCUTS and consumed by sendShortcut().
+// Required actions:
+//   sidebar-files       — Cmd+B / Cmd+\   (files sidebar toggle)
+//   toggle-agent        — Cmd+Alt+B        (agent panel toggle)
+//   focus-file-search   — Cmd+K            (focuses nav search)
+//   toggle-settings     — Cmd+,            (settings panel)
+//   add-workspace       — Cmd+Shift+O      (workspace picker)
+//   new-tile            — Cmd+N            (new canvas tile)
+//   close-tile          — Cmd+W            (close active tile)
 const TOGGLE_SHORTCUTS: Record<string, ShortcutEntry[]> = {
   KeyB: [
     { modifier: altCmdOrCtrl, action: "toggle-agent" },
@@ -541,6 +551,11 @@ ipcMain.on("get-home-path", (event) => {
   event.returnValue = app.getPath("home");
 });
 
+// VERIFICATION: Every view returned here MUST have a matching field in
+// AllViewConfigs (collab-electron/src/preload/shell.ts) and an entry in
+// ALLOWED_PANELS. Required views:
+//   nav, viewer, terminal, terminalTile, graphTile,
+//   settings, tileList, agentChat
 ipcMain.handle("shell:get-view-config", () => {
   const preload = pathToFileURL(
     getPreloadPath("universal"),

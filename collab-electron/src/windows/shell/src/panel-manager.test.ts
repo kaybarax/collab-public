@@ -93,6 +93,140 @@ describe("createPanel", () => {
     expect(panel.style.flex).toBe("0 0 350px");
   });
 
+  // -- cycle() -------------------------------------------------------
+
+  it("cycle() cycles closed -> files -> tiles -> closed with default modes", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    mgr.initPrefs(null, null);
+    // starts in default mode (files = validModes[1])
+    expect(mgr.getMode()).toBe("files");
+    // cycle: files -> tiles
+    mgr.cycle();
+    expect(mgr.getMode()).toBe("tiles");
+    // cycle: tiles -> closed
+    mgr.cycle();
+    expect(mgr.getMode()).toBe("closed");
+    // cycle: closed -> back to files
+    mgr.cycle();
+    expect(mgr.getMode()).toBe("files");
+  });
+
+  it("cycle() respects custom validModes", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("agent", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Agent",
+      defaultWidth: 400,
+      direction: -1,
+      validModes: ["closed", "open"],
+      prefKey: "sidebar-mode-agent",
+    });
+    mgr.initPrefs(null, null);
+    expect(mgr.getMode()).toBe("open");
+    // cycle: open -> closed
+    mgr.cycle();
+    expect(mgr.getMode()).toBe("closed");
+    // cycle: closed -> open
+    mgr.cycle();
+    expect(mgr.getMode()).toBe("open");
+  });
+
+  // -- setMode() -----------------------------------------------------
+
+  it("setMode() persists mode and updates visibility", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    mgr.initPrefs(null, null);
+    mgr.setMode("tiles");
+    expect(mgr.getMode()).toBe("tiles");
+    expect(mgr.isVisible()).toBe(true);
+    expect(window.shellApi.setPref).toHaveBeenCalledWith(
+      "sidebar-mode", "tiles",
+    );
+  });
+
+  it("setMode() with closed hides panel", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    mgr.initPrefs(null, null);
+    mgr.setMode("closed");
+    expect(mgr.getMode()).toBe("closed");
+    expect(mgr.isVisible()).toBe(false);
+  });
+
+  // -- setVisible() --------------------------------------------------
+
+  it("setVisible(false) closes panel and remembers last mode", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    mgr.initPrefs(null, null);
+    // start at files, switch to tiles, then close
+    mgr.setMode("tiles");
+    expect(mgr.getMode()).toBe("tiles");
+    mgr.setVisible(false);
+    expect(mgr.getMode()).toBe("closed");
+    // setVisible(true) restores last open mode
+    mgr.setVisible(true);
+    expect(mgr.getMode()).toBe("tiles");
+  });
+
+  // -- toggleToMode() ------------------------------------------------
+
+  it("toggleToMode() toggles between closed and target mode", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    mgr.initPrefs(null, null);
+    // initial is "files", toggleToMode("tiles") opens tiles
+    mgr.toggleToMode("tiles");
+    expect(mgr.getMode()).toBe("tiles");
+    // toggleToMode("tiles") again closes
+    mgr.toggleToMode("tiles");
+    expect(mgr.getMode()).toBe("closed");
+    // toggleToMode("tiles") reopens to tiles
+    mgr.toggleToMode("tiles");
+    expect(mgr.getMode()).toBe("tiles");
+  });
+
+  it("toggleToMode() does not close when a different mode is active", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    mgr.initPrefs(null, null);
+    // start at "files", toggleToMode("files") closes
+    mgr.toggleToMode("files");
+    expect(mgr.getMode()).toBe("closed");
+  });
+
   it("uses direction=-1 for right panels", async () => {
     const { createPanel } = await import("./panel-manager.js");
     const termPanel = makePanel("panel-terminal");

@@ -5,6 +5,9 @@ interface ViewConfig {
   preload: string;
 }
 
+// VERIFICATION: AllViewConfigs must match the return shape of the
+// `shell:get-view-config` IPC handler in collab-electron/src/main/index.ts.
+// Every field here must be a key returned by that handler.
 interface AllViewConfigs {
   nav: ViewConfig;
   viewer: ViewConfig;
@@ -16,6 +19,10 @@ interface AllViewConfigs {
   agentChat: ViewConfig;
 }
 
+// VERIFICATION: ALLOWED_PANELS entries must match the view names used
+// in collab-electron/src/preload/universal.ts and the preload paths
+// returned by shell:get-view-config. Required: nav, viewer, terminal,
+// terminalTile, graphTile, settings, tile-list (note: kebab-case), agent-chat.
 const ALLOWED_PANELS = new Set([
   "nav", "viewer", "terminal", "terminalTile",
   "graphTile", "settings", "tile-list", "agent-chat",
