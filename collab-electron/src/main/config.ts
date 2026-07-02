@@ -127,3 +127,65 @@ export function getTerminalTarget(): TerminalTarget {
   const target = getPref(config, "terminalTarget");
   return isTerminalTarget(target) ? target : "auto";
 }
+
+export function sanitizeTerminalTarget(value: unknown): TerminalTarget {
+  return isTerminalTarget(value) ? value : "auto";
+}
+
+export function isValidTerminalMode(value: unknown): value is TerminalMode {
+  return value === "tmux" || value === "sidecar";
+}
+
+export function sanitizeTerminalMode(value: unknown): TerminalMode {
+  if (value === "tmux" || value === "sidecar") return value;
+  return "sidecar";
+}
+
+// ── View config validation ────────────────────────────────────────
+
+export interface ViewConfigEntry {
+  src: string;
+  preload: string;
+}
+
+/** Expected view keys in the shell view config. */
+export const ALL_VIEW_KEYS = [
+  "nav",
+  "viewer",
+  "terminal",
+  "terminalTile",
+  "graphTile",
+  "settings",
+  "tileList",
+  "agentChat",
+] as const;
+
+export type AllViewConfigs = Record<string, ViewConfigEntry>;
+
+/**
+ * Validate that a value is an AllViewConfigs shape with every expected
+ * view key present and each entry having non-empty src and preload strings.
+ */
+export function isValidViewConfigShape(
+  value: unknown,
+): value is AllViewConfigs {
+  if (!value || typeof value !== "object") return false;
+  const obj = value as Record<string, unknown>;
+  for (const key of ALL_VIEW_KEYS) {
+    const entry = obj[key];
+    if (!entry || typeof entry !== "object") return false;
+    const vc = entry as Record<string, unknown>;
+    if (typeof vc.src !== "string" || vc.src.length === 0) return false;
+    if (typeof vc.preload !== "string" || vc.preload.length === 0) return false;
+  }
+  return true;
+}
+
+/**
+ * Ensure a value adheres to the ViewConfigEntry shape.
+ */
+export function isValidViewConfigEntry(value: unknown): value is ViewConfigEntry {
+  if (!value || typeof value !== "object") return false;
+  const vc = value as Record<string, unknown>;
+  return typeof vc.src === "string" && typeof vc.preload === "string";
+}
