@@ -105,6 +105,65 @@ export function setPref(
   saveConfig(config);
 }
 
+export interface ViewConfig {
+  src: string;
+  preload: string;
+}
+
+/** All known view panels the shell window can host. */
+export interface AllViewConfigs {
+  nav: ViewConfig;
+  viewer: ViewConfig;
+  terminal: ViewConfig;
+  terminalTile: ViewConfig;
+  graphTile: ViewConfig;
+  settings: ViewConfig;
+  tileList: ViewConfig;
+  agentChat: ViewConfig;
+}
+
+/**
+ * Return the set of known view keys.
+ * Useful for validation — every key a caller expects must be in this set.
+ */
+export function getViewConfigKeys(): (keyof AllViewConfigs)[] {
+  return [
+    "nav",
+    "viewer",
+    "terminal",
+    "terminalTile",
+    "graphTile",
+    "settings",
+    "tileList",
+    "agentChat",
+  ];
+}
+
+/**
+ * Validate that an unknown value is a complete AllViewConfigs object.
+ * Returns the validated value or throws a descriptive error.
+ */
+export function validateAllViewConfigs(
+  value: unknown,
+): asserts value is AllViewConfigs {
+  if (!value || typeof value !== "object") {
+    throw new Error("View config must be a non-null object");
+  }
+  const obj = value as Record<string, unknown>;
+  for (const key of getViewConfigKeys()) {
+    const entry = obj[key];
+    if (!entry || typeof entry !== "object") {
+      throw new Error(`View config missing or invalid key: "${key}"`);
+    }
+    const e = entry as Record<string, unknown>;
+    if (typeof e.src !== "string" || typeof e.preload !== "string") {
+      throw new Error(
+        `View config "${key}" must have string "src" and "preload"`,
+      );
+    }
+  }
+}
+
 export type TerminalMode = "tmux" | "sidecar";
 
 export function getTerminalMode(): TerminalMode {
