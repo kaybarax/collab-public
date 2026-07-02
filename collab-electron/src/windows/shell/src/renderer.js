@@ -221,6 +221,7 @@ async function init() {
 		getAllWebviews,
 		onVisibilityChanged(visible) {
 			panelViewer.classList.toggle("nav-open", visible);
+			panelNav.classList.toggle("panel-collapsed", !visible);
 			if (visible) {
 				requestAnimationFrame(() => {
 					singletonViewer.send("nav-visibility", true);
@@ -397,7 +398,9 @@ async function init() {
 		getAllWebviews,
 		onVisibilityChanged(visible) {
 			panelViewer.classList.toggle("agent-open", visible);
+			panelAgent.classList.toggle("panel-collapsed", !visible);
 			if (visible) {
+				if (agentPanel.isGuarded()) return;
 				if (useAgentGui) ensureAgentChat();
 				else ensureAgentTerminal();
 				if (agentWebview) {

@@ -76,7 +76,7 @@ describe("createPanel", () => {
     mgr.toggle();
     expect(mgr.isVisible()).toBe(false);
     expect(window.shellApi.setPref).toHaveBeenCalledWith(
-      "panel-visible-nav", false,
+      "sidebar-mode", "closed",
     );
   });
 
@@ -111,5 +111,75 @@ describe("createPanel", () => {
     });
     mgr.initPrefs(null, null);
     expect(mgr.isVisible()).toBe(true);
+  });
+
+  it("guards against programmatic show after collapse", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    mgr.initPrefs(null, null);
+    expect(mgr.isVisible()).toBe(true);
+    expect(mgr.isGuarded()).toBe(false);
+
+    // Collapse via toggle — guard engages
+    mgr.toggle();
+    expect(mgr.isVisible()).toBe(false);
+    expect(mgr.isGuarded()).toBe(true);
+
+    // Programmatic show is blocked by guard
+    mgr.setVisible(true);
+    expect(mgr.isVisible()).toBe(false);
+    expect(mgr.isGuarded()).toBe(true);
+
+    // Explicit toggle clears guard
+    mgr.toggle();
+    expect(mgr.isVisible()).toBe(true);
+    expect(mgr.isGuarded()).toBe(false);
+  });
+
+  it("clearGuard() resets the guard", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    mgr.initPrefs(null, null);
+    mgr.toggle();
+    expect(mgr.isGuarded()).toBe(true);
+
+    mgr.clearGuard();
+    expect(mgr.isGuarded()).toBe(false);
+
+    // After clearing guard, programmatic show works
+    mgr.setVisible(true);
+    expect(mgr.isVisible()).toBe(true);
+  });
+
+  it("setVisible(false) engages guard, toggle opens", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+    });
+    mgr.initPrefs(null, null);
+    expect(mgr.isVisible()).toBe(true);
+
+    // setVisible(false) should engage guard
+    mgr.setVisible(false);
+    expect(mgr.isVisible()).toBe(false);
+    expect(mgr.isGuarded()).toBe(true);
+
+    // Explicit toggle reopens
+    mgr.toggle();
+    expect(mgr.isVisible()).toBe(true);
+    expect(mgr.isGuarded()).toBe(false);
   });
 });

@@ -42,6 +42,7 @@ export function createPanel(side, config) {
 	let mode = defaultMode;
 	let lastOpenMode = validModes[1] || "closed";
 	let width = defaultWidth;
+	let _guard = false;
 	const prefCache = {};
 
 	function savePref(key, value) {
@@ -182,6 +183,7 @@ export function createPanel(side, config) {
 		} else {
 			mode = defaultMode;
 		}
+		_guard = false;
 		applyVisibility();
 	}
 
@@ -189,12 +191,16 @@ export function createPanel(side, config) {
 		applyVisibility,
 		getMode() { return mode; },
 		isVisible() { return mode !== "closed"; },
+		isGuarded() { return _guard; },
+		clearGuard() { _guard = false; },
 		toggle() {
 			if (mode === "closed") {
+				_guard = false;
 				mode = lastOpenMode || validModes[1] || "closed";
 			} else {
 				lastOpenMode = mode;
 				mode = "closed";
+				_guard = true;
 			}
 			savePref(prefKey, mode);
 			applyVisibility();
@@ -208,10 +214,12 @@ export function createPanel(side, config) {
 		},
 		setVisible(v) {
 			if (v) {
+				if (_guard) return;
 				mode = lastOpenMode || validModes[1] || "closed";
 			} else {
 				if (mode !== "closed") lastOpenMode = mode;
 				mode = "closed";
+				_guard = true;
 			}
 			savePref(prefKey, mode);
 			applyVisibility();
@@ -238,8 +246,10 @@ export function createPanel(side, config) {
 			if (mode === target) {
 				lastOpenMode = mode;
 				mode = "closed";
+				_guard = true;
 			} else {
 				mode = target;
+				_guard = false;
 			}
 			savePref(prefKey, mode);
 			applyVisibility();

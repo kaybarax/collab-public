@@ -218,6 +218,17 @@ body.platform-win {
 	padding: 12px 6px 12px 12px;
 }
 
+/* ── Panel collapsed / guarded state ── */
+
+#panel-nav.panel-collapsed,
+#panel-agent.panel-collapsed {
+	display: none;
+}
+
+.panel-guard-active {
+	transition: opacity 120ms ease-out;
+}
+
 #grid-canvas {
 	position: absolute;
 	inset: 0;
