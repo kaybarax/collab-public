@@ -76,8 +76,31 @@ describe("createPanel", () => {
     mgr.toggle();
     expect(mgr.isVisible()).toBe(false);
     expect(window.shellApi.setPref).toHaveBeenCalledWith(
-      "panel-visible-nav", false,
+      "sidebar-mode", "closed",
     );
+  });
+
+  it("toggleToMode preserves lastOpenMode when collapsing", async () => {
+    const { createPanel } = await import("./panel-manager.js");
+    const mgr = createPanel("nav", {
+      panel, viewer, resizeHandle, toggle,
+      label: "Navigator",
+      defaultWidth: 280,
+      direction: 1,
+      validModes: ["closed", "files", "tiles"],
+    });
+    mgr.initPrefs(null, "files");
+    expect(mgr.isVisible()).toBe(true);
+    expect(mgr.getMode()).toBe("files");
+
+    // Collapse via toggleToMode("closed") — must preserve lastOpenMode
+    mgr.toggleToMode("closed");
+    expect(mgr.isVisible()).toBe(false);
+
+    // A subsequent toggle() should re-open to the preserved mode
+    mgr.toggle();
+    expect(mgr.isVisible()).toBe(true);
+    expect(mgr.getMode()).toBe("files");
   });
 
   it("persists width on pref key panel-width-{side}", async () => {

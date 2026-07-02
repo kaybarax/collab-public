@@ -405,7 +405,10 @@ async function init() {
 					noteSurfaceFocus("agent");
 				}
 			} else {
-				canvasEl.focus();
+				// Defensive: don't steal focus if agent webview was never created
+				if (canvasEl && canvasEl.focus) {
+					canvasEl.focus();
+				}
 			}
 		},
 	});

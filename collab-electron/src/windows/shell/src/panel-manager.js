@@ -88,14 +88,14 @@ export function createPanel(side, config) {
 		const visible = mode !== "closed";
 		if (visible) {
 			panel.style.display = "";
-			resizeHandle.style.display = "";
+			if (resizeHandle) resizeHandle.style.display = "";
 			const stored = loadPref(`panel-width-${side}`);
 			const px =
 				stored != null && stored > 1 ? stored : defaultWidth;
 			panel.style.flex = `0 0 ${px}px`;
 		} else {
 			panel.style.display = "none";
-			resizeHandle.style.display = "none";
+			if (resizeHandle) resizeHandle.style.display = "none";
 		}
 		toggle.setAttribute("aria-pressed", String(visible));
 		toggle.setAttribute(
@@ -239,6 +239,9 @@ export function createPanel(side, config) {
 				lastOpenMode = mode;
 				mode = "closed";
 			} else {
+				if (target === "closed") {
+					lastOpenMode = mode;
+				}
 				mode = target;
 			}
 			savePref(prefKey, mode);
