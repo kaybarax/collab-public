@@ -403,8 +403,14 @@ async function init() {
 				if (agentWebview) {
 					agentWebview.webview.focus();
 					noteSurfaceFocus("agent");
+				} else {
+					noteSurfaceFocus("canvas");
 				}
 			} else {
+				if (activeSurface === "agent") {
+					activeSurface = "canvas";
+					lastNonModalSurface = "canvas";
+				}
 				canvasEl.focus();
 			}
 		},
@@ -712,10 +718,7 @@ async function init() {
 		if (surface === "viewer" && !isViewerVisible()) {
 			surface = null;
 		}
-		if (
-			surface === "nav" &&
-			!panelManager.isVisible()
-		) {
+		if (surface === "nav" && !panelManager.isVisible()) {
 			surface = null;
 		}
 		if (surface === "agent" && !agentPanel.isVisible()) {
@@ -725,6 +728,7 @@ async function init() {
 		if (surface === "viewer") return "viewer";
 		if (surface === "nav") return "nav";
 		if (panelManager.isVisible()) return "nav";
+		if (agentPanel.isVisible()) return "agent";
 		if (isViewerVisible()) return "viewer";
 		return "canvas";
 	}

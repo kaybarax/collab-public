@@ -90,8 +90,9 @@ export function createPanel(side, config) {
 			panel.style.display = "";
 			resizeHandle.style.display = "";
 			const stored = loadPref(`panel-width-${side}`);
-			const px =
-				stored != null && stored > 1 ? stored : defaultWidth;
+			const raw =
+				stored != null && stored > 1 ? Number(stored) : defaultWidth;
+			const px = Number.isFinite(raw) && raw > 0 ? raw : defaultWidth;
 			panel.style.flex = `0 0 ${px}px`;
 		} else {
 			panel.style.display = "none";
@@ -191,7 +192,7 @@ export function createPanel(side, config) {
 		isVisible() { return mode !== "closed"; },
 		toggle() {
 			if (mode === "closed") {
-				mode = lastOpenMode || validModes[1] || "closed";
+				mode = validModes.includes(lastOpenMode) ? lastOpenMode : (validModes[1] || "closed");
 			} else {
 				lastOpenMode = mode;
 				mode = "closed";
@@ -208,9 +209,9 @@ export function createPanel(side, config) {
 		},
 		setVisible(v) {
 			if (v) {
-				mode = lastOpenMode || validModes[1] || "closed";
-			} else {
-				if (mode !== "closed") lastOpenMode = mode;
+				mode = validModes.includes(lastOpenMode) ? lastOpenMode : (validModes[1] || "closed");
+			} else if (mode !== "closed") {
+				lastOpenMode = mode;
 				mode = "closed";
 			}
 			savePref(prefKey, mode);
